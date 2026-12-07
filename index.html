@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b65"><title>SMART POOL — MALUKU 4</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark">M4</div><div><strong>SMART POOL</strong><small>POOL SECONDAIRE MALUKU 4</small></div></div>
+  <div class="nav-label">ESPACE DE GESTION</div>
+  <button class="nav active" data-page="dashboard">▦ <span>Tableau de bord</span></button>
+  <button class="nav" data-page="schools">▤ <span>Établissements</span></button>
+  <button class="nav" data-page="students">♙ <span>Élèves</span></button>
+  <button class="nav" data-page="staff">♧ <span>Personnel</span></button>
+  <button class="nav" data-page="exams">◎ <span>Examens & affectations</span></button>
+  <button class="nav" data-page="reports">▥ <span>Rapports & statistiques</span></button>
+  <div class="sidebar-bottom"><span class="status-dot"></span> Version initiale · Données locales</div>
+</aside>
+<main class="main">
+<header class="topbar"><div><div class="eyebrow">PLATEFORME ADMINISTRATIVE</div><h1 id="page-title">Tableau de bord</h1></div><div class="top-actions"><span class="year">ANNÉE SCOLAIRE 2026–2027</span><button class="btn btn-light" id="export-all">Exporter les données</button></div></header>
+<section id="dashboard" class="page visible">
+  <div class="welcome"><div><p class="eyebrow light">BIENVENUE SUR VOTRE ESPACE</p><h2>La gestion scolaire, centralisée.</h2><p>Suivez les activités administratives et pédagogiques du Pool Secondaire MALUKU 4.</p></div><div class="welcome-icon">M4</div></div>
+  <div class="stats-grid">
+    <article class="stat-card"><span>Établissements</span><strong id="count-schools">0</strong><small>Enregistrés dans le système</small></article>
+    <article class="stat-card"><span>Élèves</span><strong id="count-students">0</strong><small>Filles et garçons</small></article>
+    <article class="stat-card"><span>Personnel</span><strong id="count-staff">0</strong><small>Agents enregistrés</small></article>
+    <article class="stat-card"><span>Centres d'examen</span><strong id="count-centers">0</strong><small>Centres TENASOSP / examens</small></article>
+  </div>
+  <div class="content-grid"><article class="panel"><div class="panel-head"><div><h3>Accès rapide</h3><p>Ajouter ou consulter les données du Pool</p></div></div><div class="quick-grid"><button data-go="schools">＋<b>Établissement</b><small>Créer une fiche école</small></button><button data-go="students">＋<b>Élève</b><small>Enregistrer un élève</small></button><button data-go="staff">＋<b>Agent</b><small>Ajouter au personnel</small></button><button data-go="exams">＋<b>Affectation</b><small>Gérer les centres</small></button></div></article>
+  <article class="panel"><div class="panel-head"><div><h3>Répartition des élèves</h3><p>Selon le sexe</p></div></div><div class="gender"><div><span>Filles</span><b id="girls-count">0</b></div><div><span>Garçons</span><b id="boys-count">0</b></div></div><div class="bar"><i id="girls-bar"></i><i id="boys-bar"></i></div><p class="muted" id="gender-note">Les statistiques apparaîtront après l'enregistrement des élèves.</p></article></div>
+  <article class="panel recent"><div class="panel-head"><div><h3>Derniers enregistrements</h3><p>Éléments ajoutés récemment</p></div></div><div id="recent-list" class="empty">Aucune donnée enregistrée pour le moment.</div></article>
+</section>
+<section id="schools" class="page"><div class="toolbar"><div><h2>Établissements scolaires</h2><p>Répertoire des écoles du Pool MALUKU 4.</p></div><button class="btn btn-primary" data-add="schools">＋ Ajouter un établissement</button></div><div class="panel"><div class="table-tools"><input id="search-schools" placeholder="Rechercher une école ou un code…"><button class="btn btn-light" data-csv="schools">Exporter CSV</button></div><div class="table-wrap"><table><thead><tr><th>Code</th><th>Établissement</th><th>Régime</th><th>Localisation</th><th>Actions</th></tr></thead><tbody id="table-schools"></tbody></table></div></div></section>
+<section id="students" class="page"><div class="toolbar"><div><h2>Gestion des élèves</h2><p>Identification et suivi des inscriptions.</p></div><button class="btn btn-primary" data-add="students">＋ Ajouter un élève</button></div><div class="panel"><div class="table-tools"><input id="search-students" placeholder="Rechercher un élève, matricule, école…"><button class="btn btn-light" data-csv="students">Exporter CSV</button></div><div class="table-wrap"><table><thead><tr><th>Matricule</th><th>Nom complet</th><th>Sexe</th><th>Établissement</th><th>Classe</th><th>Actions</th></tr></thead><tbody id="table-students"></tbody></table></div></div></section>
+<section id="staff" class="page"><div class="toolbar"><div><h2>Gestion du personnel</h2><p>Agents, enseignants et personnel administratif.</p></div><button class="btn btn-primary" data-add="staff">＋ Ajouter un agent</button></div><div class="panel"><div class="table-tools"><input id="search-staff" placeholder="Rechercher un agent, matricule, fonction…"><button class="btn btn-light" data-csv="staff">Exporter CSV</button></div><div class="table-wrap"><table><thead><tr><th>Matricule</th><th>Nom complet</th><th>Sexe</th><th>Fonction</th><th>Établissement / Service</th><th>Actions</th></tr></thead><tbody id="table-staff"></tbody></table></div></div></section>
+<section id="exams" class="page"><div class="toolbar"><div><h2>Examens et affectations</h2><p>Centres, chefs de centre, secrétaires, surveillants et conseillers d'orientation.</p></div><button class="btn btn-primary" data-add="exams">＋ Ajouter une affectation</button></div><div class="panel"><div class="table-tools"><input id="search-exams" placeholder="Rechercher un centre ou un intervenant…"><button class="btn btn-light" data-csv="exams">Exporter CSV</button></div><div class="table-wrap"><table><thead><tr><th>Code centre</th><th>Centre</th><th>Intervenant</th><th>Rôle</th><th>Sexe</th><th>Provenance</th><th>Actions</th></tr></thead><tbody id="table-exams"></tbody></table></div></div></section>
+<section id="reports" class="page"><div class="toolbar"><div><h2>Rapports et statistiques</h2><p>Vue synthétique des données saisies dans l'application.</p></div><button class="btn btn-primary" id="download-report">Télécharger le rapport CSV</button></div><div class="stats-grid"><article class="stat-card"><span>Total élèves</span><strong id="report-students">0</strong></article><article class="stat-card"><span>Filles</span><strong id="report-girls">0</strong></article><article class="stat-card"><span>Garçons</span><strong id="report-boys">0</strong></article><article class="stat-card"><span>Agents</span><strong id="report-staff">0</strong></article></div><div class="panel"><h3>État des modules</h3><p class="muted">Les statistiques sont calculées à partir des enregistrements présents sur cet appareil. La synchronisation multi-utilisateurs sera activée lors du raccordement sécurisé à Supabase.</p><div id="report-summary"></div></div></section>
+</main></div>
+<dialog id="record-dialog"><form id="record-form" method="dialog"><div class="modal-head"><div><div class="eyebrow">NOUVEL ENREGISTREMENT</div><h2 id="form-title">Ajouter</h2></div><button type="button" class="close" id="close-dialog">×</button></div><div id="form-fields" class="form-grid"></div><div class="modal-actions"><button type="button" class="btn btn-light" id="cancel-dialog">Annuler</button><button class="btn btn-primary" value="save">Enregistrer</button></div></form></dialog>
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));}</script>
+</body></html>
