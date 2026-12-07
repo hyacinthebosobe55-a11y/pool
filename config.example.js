@@ -1,0 +1,5 @@
+window.SMART_POOL_CONFIG = {
+  SUPABASE_URL: "https://VOTRE-PROJET.supabase.co",
+  SUPABASE_ANON_KEY: "VOTRE_CLE_PUBLISHABLE_OU_ANON"
+};
+// Ne jamais ajouter la clé service_role dans le navigateur.
