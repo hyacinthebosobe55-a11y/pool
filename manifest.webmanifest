@@ -1,0 +1,12 @@
+{
+  "name": "SMART POOL – MALUKU 4",
+  "short_name": "SMART POOL",
+  "description": "Gestion du Pool Secondaire MALUKU 4",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f7fb",
+  "theme_color": "#123b65",
+  "icons": [{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
