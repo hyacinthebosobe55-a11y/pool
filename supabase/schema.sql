@@ -30,7 +30,7 @@ do $$ declare t text; begin foreach t in array array['schools','students','staff
  execute format('drop policy if exists "pool_read_active" on public.%I',t);
  execute format('create policy "pool_read_active" on public.%I for select to authenticated using (public.current_pool_role() is not null)',t);
  execute format('drop policy if exists "pool_admin_write" on public.%I',t);
- execute format('create policy "pool_admin_write" on public.%I for all to authenticated using (public.is_pool_admin()) with check (public.is_pool_admin())');
+ execute format('create policy "pool_admin_write" on public.%I for all to authenticated using (public.is_pool_admin()) with check (public.is_pool_admin())',t);
 end loop; end $$;
 -- Après création du premier utilisateur dans Authentication > Users :
 -- insert into public.profiles(user_id,full_name,role) values ('UUID_AUTH_USER','Administrateur général','administrateur');
