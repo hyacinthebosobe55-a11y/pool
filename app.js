@@ -64,3 +64,107 @@ document.getElementById('download-report').onclick=()=>{const rows=[['Indicateur
 function report(){document.getElementById('report-summary').innerHTML=Object.keys(labels).map(k=>'<p><b>'+labels[k]+':</b> '+data[k].length+' enregistrement(s)</p>').join('')}
 render();
 function renderHierarchy(){const box=document.getElementById('hierarchy-tree');if(!box)return;const order=['Chef de Pool','Responsable de service','Chef de bureau / cellule','Agent','Agent d’appoint'];const people=[...data.staff].sort((a,b)=>order.indexOf(a.hierarchy_level||'Agent')-order.indexOf(b.hierarchy_level||'Agent'));if(!people.length){box.innerHTML='<p class="empty">Aucun agent enregistré. Ajoutez le personnel, puis renseignez son niveau et son supérieur hiérarchique.</p>';return;}box.innerHTML=order.map(level=>{const group=people.filter(p=>(p.hierarchy_level||'Agent')===level);if(!group.length)return '';return '<div class="hierarchy-level"><h4>'+esc(level)+'</h4><div class="hierarchy-cards">'+group.map(p=>'<article class="hierarchy-card"><strong>'+esc(p.name||'Nom non renseigné')+'</strong><span>'+esc(p.role||'Fonction non précisée')+'</span><small>'+esc(p.service||p.school||'Service non précisé')+'</small>'+(p.supervisor?'<small>Supérieur : '+esc(p.supervisor)+'</small>':'')+'</article>').join('')+'</div></div>'}).join('');}
+
+
+// === MODULE TENASOSP 2026 : centres, affectations, palmares et statistiques ===
+data.ten_assignments = data.ten_assignments || [];
+data.ten_publications = data.ten_publications || [];
+data.ten_candidates = data.ten_candidates || [];
+fields.ten_candidates.push(
+ ['participation','Participation','select',['Présent','Absent']],
+ ['resultat','Résultat','select',['En attente','Réussi avant délibération','Réussi après délibération','Échec']]
+);
+const tenRoot=document.getElementById('tenasosp');
+const tenExtra=document.createElement('div');
+tenExtra.id='tenasosp-workflow';
+tenExtra.innerHTML=`
+ <div class="panel ten-role-panel">
+  <div><h3>Espace utilisateur</h3><p class="muted">Choisissez le profil de démonstration pour afficher les fonctions correspondantes. Les droits réels nécessitent l'activation de l'authentification centrale.</p></div>
+  <div class="ten-role-controls"><select id="ten-role"><option value="admin">Administrateur — Informaticien du Pool</option><option value="school">Chef d'établissement</option></select><select id="ten-role-school"><option value="">Établissement concerné</option></select></div>
+ </div>
+ <div id="ten-admin-tools">
+  <div class="toolbar"><div><h2>Affectation des intervenants</h2><p>Chefs de centre, secrétaires et surveillants.</p></div><button class="btn btn-primary" id="ten-add-assignment">＋ Affecter un intervenant</button></div>
+  <div class="panel"><div class="table-wrap"><table><thead><tr><th>Centre</th><th>Intervenant</th><th>Rôle</th><th>Contact</th><th>Action</th></tr></thead><tbody id="ten-assignments-body"></tbody></table></div></div>
+  <div class="toolbar"><div><h2>Publication du palmarès</h2><p>Importer un palmarès CSV pour le rendre consultable dans la plateforme.</p></div><label class="btn btn-primary" for="ten-palmares-file">＋ Importer le palmarès CSV</label><input id="ten-palmares-file" type="file" accept=".csv,.txt" hidden></div>
+  <div class="panel"><div id="ten-publication-status" class="muted">Aucun palmarès importé.</div></div>
+ </div>
+ <div class="toolbar"><div><h2>Répartition automatique par centre et établissement</h2><p>Nombre de candidats inscrits calculé depuis la liste nominative.</p></div><button class="btn btn-light" id="ten-refresh-stats">Actualiser</button></div>
+ <div class="panel"><div class="table-wrap"><table><thead><tr><th>Centre</th><th>Établissement</th><th>Filles</th><th>Garçons</th><th>Total candidats</th></tr></thead><tbody id="ten-distribution-body"></tbody></table></div></div>
+ <div class="toolbar"><div><h2>Statistiques TENASOSP</h2><p>Inscrits, participants, réussites avant/après délibération, échecs et absents.</p></div><button class="btn btn-light" id="ten-export-statistics">Exporter les statistiques CSV</button></div>
+ <div class="stats-grid ten-stat-grid">
+  <article class="stat-card"><span>Inscrits</span><strong id="ts-inscrits">0</strong></article>
+  <article class="stat-card"><span>Participants</span><strong id="ts-participants">0</strong></article>
+  <article class="stat-card"><span>Réussites avant</span><strong id="ts-before">0</strong></article>
+  <article class="stat-card"><span>Réussites après</span><strong id="ts-after">0</strong></article>
+  <article class="stat-card"><span>Échecs</span><strong id="ts-fails">0</strong></article>
+  <article class="stat-card"><span>Absents</span><strong id="ts-absents">0</strong></article>
+ </div>
+ <div class="panel"><h3>Statistiques détaillées par établissement</h3><div class="table-wrap"><table><thead><tr><th>Établissement</th><th>Inscrits F</th><th>Inscrits G</th><th>Inscrits total</th><th>Participants</th><th>Réussites avant</th><th>Réussites après</th><th>Échecs</th><th>Absents</th></tr></thead><tbody id="ten-school-stats-body"></tbody></table></div></div>
+`;
+tenRoot.appendChild(tenExtra);
+function tenSchoolNames(){return [...new Set(data.ten_candidates.map(x=>x.school).filter(Boolean))].sort();}
+function tenRole(){return document.getElementById('ten-role').value;}
+function tenRenderWorkflow(){
+ const schoolSel=document.getElementById('ten-role-school'), old=schoolSel.value;
+ schoolSel.innerHTML='<option value="">Établissement concerné</option>'+tenSchoolNames().map(s=>'<option>'+esc(s)+'</option>').join('');
+ schoolSel.value=old;
+ document.getElementById('ten-admin-tools').style.display=tenRole()==='admin'?'block':'none';
+ const chosen=schoolSel.value;
+ document.getElementById('table-ten_candidates').closest('.panel').querySelector('.table-tools').style.display='flex';
+ document.getElementById('ten-assignments-body').innerHTML=data.ten_assignments.length?data.ten_assignments.map((x,i)=>'<tr><td>'+esc(x.center)+'</td><td>'+esc(x.person)+'</td><td>'+esc(x.role)+'</td><td>'+esc(x.contact||'—')+'</td><td><button class="action delete" data-ten-assignment="'+i+'">Supprimer</button></td></tr>').join(''):'<tr><td colspan="5" class="empty">Aucune affectation.</td></tr>';
+ document.getElementById('ten-publication-status').textContent=data.ten_publications.length?'Dernière publication : '+data.ten_publications[data.ten_publications.length-1].name+' — '+data.ten_publications[data.ten_publications.length-1].count+' lignes importées.':'Aucun palmarès importé.';
+ const grouped={};
+ data.ten_candidates.forEach(c=>{
+  const key=(c.center_code||'Centre non affecté')+'||'+(c.school||'Établissement non précisé');
+  if(!grouped[key])grouped[key]={center:key.split('||')[0],school:key.split('||')[1],f:0,g:0,total:0};
+  grouped[key].total++; if(c.sex==='F')grouped[key].f++; if(c.sex==='M')grouped[key].g++;
+ });
+ document.getElementById('ten-distribution-body').innerHTML=Object.values(grouped).map(x=>'<tr><td>'+esc(x.center)+'</td><td>'+esc(x.school)+'</td><td>'+x.f+'</td><td>'+x.g+'</td><td><b>'+x.total+'</b></td></tr>').join('')||'<tr><td colspan="5" class="empty">Aucun candidat encodé.</td></tr>';
+ const cs=data.ten_candidates.filter(c=>tenRole()==='admin'||!chosen||c.school===chosen);
+ const counts={
+  inscrits:cs.length,
+  participants:cs.filter(c=>c.participation==='Présent').length,
+  before:cs.filter(c=>c.resultat==='Réussi avant délibération').length,
+  after:cs.filter(c=>c.resultat==='Réussi après délibération').length,
+  fails:cs.filter(c=>c.resultat==='Échec').length,
+  absents:cs.filter(c=>c.participation==='Absent').length
+ };
+ Object.entries({'inscrits':'inscrits','participants':'participants','before':'before','after':'after','fails':'fails','absents':'absents'}).forEach(([k,id])=>document.getElementById('ts-'+id).textContent=counts[k]);
+ const by={};cs.forEach(c=>{const s=c.school||'Non précisé';if(!by[s])by[s]={f:0,g:0,total:0,participants:0,before:0,after:0,fails:0,absents:0};const z=by[s];z.total++;if(c.sex==='F')z.f++;if(c.sex==='M')z.g++;if(c.participation==='Présent')z.participants++;if(c.resultat==='Réussi avant délibération')z.before++;if(c.resultat==='Réussi après délibération')z.after++;if(c.resultat==='Échec')z.fails++;if(c.participation==='Absent')z.absents++;});
+ document.getElementById('ten-school-stats-body').innerHTML=Object.entries(by).map(([s,x])=>'<tr><td>'+esc(s)+'</td><td>'+x.f+'</td><td>'+x.g+'</td><td>'+x.total+'</td><td>'+x.participants+'</td><td>'+x.before+'</td><td>'+x.after+'</td><td>'+x.fails+'</td><td>'+x.absents+'</td></tr>').join('')||'<tr><td colspan="9" class="empty">Aucune statistique disponible.</td></tr>';
+}
+document.getElementById('ten-role').addEventListener('change',tenRenderWorkflow);
+document.getElementById('ten-role-school').addEventListener('change',tenRenderWorkflow);
+document.getElementById('ten-add-assignment').addEventListener('click',()=>{
+ const centers=data.ten_centers.map(x=>x.name+' ['+x.code+']').join('\n');
+ const center=prompt('Centre concerné (nom ou code) :\n'+centers);if(!center)return;
+ const person=prompt('Nom complet de l’intervenant :');if(!person)return;
+ const role=prompt('Rôle : Chef de centre, Secrétaire de centre ou Surveillant');if(!role)return;
+ const contact=prompt('Téléphone ou contact (facultatif) :')||'';
+ data.ten_assignments.push({center,person,role,contact,createdAt:new Date().toISOString()});localStorage.setItem(KEY,JSON.stringify(data));tenRenderWorkflow();toast('Affectation enregistrée.');
+});
+document.getElementById('ten-assignments-body').addEventListener('click',e=>{
+ const b=e.target.closest('[data-ten-assignment]');if(!b)return;
+ if(confirm('Supprimer cette affectation ?')){data.ten_assignments.splice(Number(b.dataset.tenAssignment),1);localStorage.setItem(KEY,JSON.stringify(data));tenRenderWorkflow();}
+});
+document.getElementById('ten-palmares-file').addEventListener('change',async e=>{
+ const file=e.target.files[0];if(!file)return;const raw=await file.text();const rows=parseCSV(raw,raw.split(/\r?\n/)[0].includes(';')?';':',');
+ if(rows.length<2){toast('Le fichier CSV est vide ou invalide.');return;}
+ const headers=rows[0].map(x=>String(x).trim().toLowerCase());
+ const idx=names=>headers.findIndex(h=>names.includes(h));
+ const mi=idx(['matricule','numero matricule']),pi=idx(['pourcentage','%','resultat']);
+ let matched=0;
+ rows.slice(1).forEach(r=>{const m=mi>=0?String(r[mi]||'').trim():'';if(!m)return;const c=data.ten_candidates.find(x=>x.matricule===m);if(c){if(pi>=0)c.percentage=String(r[pi]||'').trim();matched++;}});
+ data.ten_publications.push({name:file.name,count:rows.length-1,matched,at:new Date().toISOString()});
+ localStorage.setItem(KEY,JSON.stringify(data));render();tenRenderWorkflow();toast('Palmarès importé. '+matched+' candidat(s) rapproché(s) par matricule.');e.target.value='';
+});
+document.getElementById('ten-refresh-stats').onclick=tenRenderWorkflow;
+document.getElementById('ten-export-statistics').onclick=()=>{
+ const lines=[['Établissement','Inscrits F','Inscrits G','Inscrits total','Participants','Réussites avant','Réussites après','Échecs','Absents']];
+ document.querySelectorAll('#ten-school-stats-body tr').forEach(tr=>{if(tr.querySelectorAll('td').length===9)lines.push([...tr.querySelectorAll('td')].map(td=>td.textContent));});
+ const csv='\ufeff'+lines.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n');
+ download('statistiques-tenasosp.csv',csv,'text/csv;charset=utf-8');
+};
+const oldRender=render;
+render=function(){oldRender();tenRenderWorkflow();};
+tenRenderWorkflow();
