@@ -27,7 +27,7 @@ function toast(s){const t=document.getElementById('toast');t.textContent=s;t.cla
 function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('visible',p.id===id));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));document.getElementById('page-title').textContent=({dashboard:'Tableau de bord',schools:'Établissements',students:'Élèves',staff:'Personnel',exams:'Examens & affectations',tenasosp:'TENASOSP',hierarchy:'Mise en place hiérarchique',reports:'Rapports & statistiques'})[id];if(id==='reports')report();if(id==='hierarchy')renderHierarchy()}
 document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.go)));
-function openForm(type,item=null){editing=item?{type,id:item.id}:null;document.getElementById('form-title').textContent=(item?'Modifier : ':'Ajouter : ')+labels[type];const box=document.getElementById('form-fields');box.innerHTML=fields[type].map(([key,label,kind,opts])=>{const val=item?.[key]??'';const req=type==='ten_candidates'&&key==='matricule'?'':' required';let input=kind==='select'?'<select name="'+key+'"'+req+'><option value="">Sélectionner…</option>'+opts.map(o=>'<option '+(val===o?'selected':'')+'>'+esc(o)+'</option>').join('')+'</select>':'<input name="'+key+'" value="'+esc(val)+'"'+req+' placeholder="'+esc(label)+'">';return '<div class="field"><label>'+esc(label)+'</label>'+input+'</div>'}).join('');document.getElementById('record-dialog').showModal()}
+function openForm(type,item=null){editing=item?{type,id:item.id}:null;document.getElementById('form-title').textContent=(item?'Modifier : ':'Ajouter : ')+labels[type];const box=document.getElementById('form-fields');box.innerHTML=fields[type].map(([key,label,kind,opts])=>{const val=item?.[key]??'';const req=type==='ten_candidates'?(['name','school'].includes(key)?' required':''):' required';let input=kind==='select'?'<select name="'+key+'"'+req+'><option value="">Sélectionner…</option>'+opts.map(o=>'<option '+(val===o?'selected':'')+'>'+esc(o)+'</option>').join('')+'</select>':'<input name="'+key+'" value="'+esc(val)+'"'+req+' placeholder="'+esc(label)+'">';return '<div class="field"><label>'+esc(label)+'</label>'+input+'</div>'}).join('');document.getElementById('record-dialog').showModal()}
 document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>openForm(b.dataset.add)));
 document.getElementById('close-dialog').onclick=document.getElementById('cancel-dialog').onclick=()=>document.getElementById('record-dialog').close();
 document.getElementById('record-form').addEventListener('submit',e=>{e.preventDefault();let t=editing?.type;if(!t){const title=document.getElementById('form-title').textContent;t=Object.keys(labels).find(k=>title.includes(labels[k]))}const obj=Object.fromEntries(new FormData(e.target));
@@ -70,6 +70,7 @@ function renderHierarchy(){const box=document.getElementById('hierarchy-tree');i
 data.ten_assignments = data.ten_assignments || [];
 data.ten_publications = data.ten_publications || [];
 data.ten_candidates = data.ten_candidates || [];
+fields.ten_candidates.unshift(['code_candidat','Code candidat généré','text']);
 fields.ten_candidates.push(
  ['participation','Participation','select',['Présent','Absent']],
  ['resultat','Résultat','select',['En attente','Réussi avant délibération','Réussi après délibération','Échec']]
@@ -82,7 +83,7 @@ tenExtra.innerHTML=`
   <div><h3>Espace utilisateur</h3><p class="muted">Choisissez le profil de démonstration pour afficher les fonctions correspondantes. Les droits réels nécessitent l'activation de l'authentification centrale.</p></div>
   <div class="ten-role-controls"><select id="ten-role"><option value="admin">Administrateur — Informaticien du Pool</option><option value="school">Chef d'établissement</option></select><select id="ten-role-school"><option value="">Établissement concerné</option></select></div>
  </div>
- <div id="ten-admin-tools">
+ <div id="ten-admin-tools">\n  <div class="panel"><h3>Codification des candidats</h3><p class="muted">Après réception de la liste nominale, l'administrateur peut générer un code interne unique pour chaque candidat. Le matricule officiel, s'il existe, reste inchangé.</p><button class="btn btn-primary" id="ten-generate-codes">Générer les codes des candidats sans code</button></div>
   <div class="toolbar"><div><h2>Affectation des intervenants</h2><p>Chefs de centre, secrétaires et surveillants.</p></div><button class="btn btn-primary" id="ten-add-assignment">＋ Affecter un intervenant</button></div>
   <div class="panel"><div class="table-wrap"><table><thead><tr><th>Centre</th><th>Intervenant</th><th>Rôle</th><th>Contact</th><th>Action</th></tr></thead><tbody id="ten-assignments-body"></tbody></table></div></div>
   <div class="toolbar"><div><h2>Publication du palmarès</h2><p>Importer un palmarès CSV pour le rendre consultable dans la plateforme.</p></div><label class="btn btn-primary" for="ten-palmares-file">＋ Importer le palmarès CSV</label><input id="ten-palmares-file" type="file" accept=".csv,.txt" hidden></div>
@@ -135,7 +136,7 @@ function tenRenderWorkflow(){
 }
 document.getElementById('ten-role').addEventListener('change',tenRenderWorkflow);
 document.getElementById('ten-role-school').addEventListener('change',tenRenderWorkflow);
-document.getElementById('ten-add-assignment').addEventListener('click',()=>{
+document.getElementById('ten-generate-codes').addEventListener('click',()=>{\n let n=0;data.ten_candidates.forEach((c)=>{if(!c.code_candidat){c.code_candidat='M4-TEN-2026-'+String(data.ten_candidates.indexOf(c)+1).padStart(5,'0');n++;}});localStorage.setItem(KEY,JSON.stringify(data));render();toast(n+' code(s) candidat généré(s).');\n});\ndocument.getElementById('ten-add-assignment').addEventListener('click',()=>{
  const centers=data.ten_centers.map(x=>x.name+' ['+x.code+']').join('\n');
  const center=prompt('Centre concerné (nom ou code) :\n'+centers);if(!center)return;
  const person=prompt('Nom complet de l’intervenant :');if(!person)return;
